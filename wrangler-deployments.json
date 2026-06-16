@@ -1,0 +1,35 @@
+﻿Scope: all 2 workspace projects
+Γ£ô Lockfile passes supply-chain policies (verified 1d ago)
+Progress: resolved 1, reused 0, downloaded 0, added 0
+src/frontend                             | [WARN] deprecated recharts@2.15.4
+src/frontend                             | [WARN] deprecated @dfinity/auth-client@3.3.1
+Progress: resolved 81, reused 81, downloaded 0, added 0
+src/frontend                             | [WARN] deprecated @dfinity/identity@3.3.1
+src/frontend                             | [WARN] deprecated @dfinity/agent@3.3.1
+src/frontend                             | [WARN] deprecated @dfinity/candid@3.3.1
+src/frontend                             | [WARN] deprecated @dfinity/principal@3.3.1
+Progress: resolved 329, reused 285, downloaded 0, added 0
+Progress: resolved 555, reused 479, downloaded 0, added 0
+src/frontend                             | [WARN] deprecated @dfinity/identity-secp256k1@3.3.1
+Progress: resolved 671, reused 595, downloaded 0, added 0
+Progress: resolved 674, reused 598, downloaded 0, added 0
+[WARN] 1 deprecated subdependencies found: lodash.isequal@4.5.0
+Packages: +600
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 677, reused 601, downloaded 0, added 0
+[ERR_PNPM_EISDIR] [symlinkAllModules] EISDIR: illegal operation on a directory, symlink '..\..\..\@img+sharp-win32-x64@0.34.5\node_modules\@img\sharp-win32-x64' -> 'D:\holiday creation\ARGI-AI-COMPLETE\new\node_modules\.pnpm\sharp@0.34.5\node_modules\@img\sharp-win32-x64'
+
+The "D:" drive is exFAT, which does not support symlinks. This will cause installation to fail. You can set the node-linker to "hoisted" to avoid this issue.
+[ERROR] Command failed with exit code 1: "C:\Program Files\nodejs\node.exe" "C:\Program Files\nodejs\node_modules\pnpm\bin\pnpm.mjs" install
+
+pnpm: Command failed with exit code 1: "C:\Program Files\nodejs\node.exe" "C:\Program Files\nodejs\node_modules\pnpm\bin\pnpm.mjs" install
+    at getFinalError (file:///C:/Program%20Files/nodejs/node_modules/pnpm/dist/pnpm.mjs:34053:14)
+    at makeError (file:///C:/Program%20Files/nodejs/node_modules/pnpm/dist/pnpm.mjs:36360:21)
+    at getSyncResult (file:///C:/Program%20Files/nodejs/node_modules/pnpm/dist/pnpm.mjs:38204:10)
+    at spawnSubprocessSync (file:///C:/Program%20Files/nodejs/node_modules/pnpm/dist/pnpm.mjs:38164:14)
+    at execaCoreSync (file:///C:/Program%20Files/nodejs/node_modules/pnpm/dist/pnpm.mjs:38094:23)
+    at callBoundExeca (file:///C:/Program%20Files/nodejs/node_modules/pnpm/dist/pnpm.mjs:40622:23)
+    at boundExeca (file:///C:/Program%20Files/nodejs/node_modules/pnpm/dist/pnpm.mjs:40599:49)
+    at sync (file:///C:/Program%20Files/nodejs/node_modules/pnpm/dist/pnpm.mjs:40758:10)
+    at runPnpmCli (file:///C:/Program%20Files/nodejs/node_modules/pnpm/dist/pnpm.mjs:244491:5)
+    at runDepsStatusCheck (file:///C:/Program%20Files/nodejs/node_modules/pnpm/dist/pnpm.mjs:246225:7)

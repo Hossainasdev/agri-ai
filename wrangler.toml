@@ -28,7 +28,7 @@ compatibility_flags = ["nodejs_compat"]
 build_command = "pnpm install --prefer-offline && pnpm bindgen && pnpm build"
 build_output_directory = "src/frontend/dist"
 
-# Environment variables (set these in Cloudflare Dashboard or use wrangler secret)
+# Environment variables and secrets (set these in Cloudflare Dashboard or via Wrangler):
 # wrangler pages secret put VITE_GROQ_API_KEY
 # wrangler pages secret put VITE_GEMINI_API_KEY
 # wrangler pages secret put VITE_OPENWEATHER_API_KEY
@@ -37,3 +37,13 @@ build_output_directory = "src/frontend/dist"
 # wrangler pages secret put VITE_GOOGLE_API_KEY
 # wrangler pages secret put VITE_OPENROUTER_API_KEY
 # wrangler pages secret put VITE_GEMMA_API_KEY
+# wrangler pages secret put VITE_OPENROUTER_API_KEY
+# wrangler pages secret put VITE_GEMMA_API_KEY
+# For frontend-only env values, use VITE_* names so Vite exposes them at build time.
+# Example values to add in Cloudflare Pages or wrangler:
+#   VITE_OPENROUTER_API_KEY=sk-...
+#   VITE_GEMMA_API_KEY=sk-...
+#   VITE_GROQ_API_KEY=...
+#   VITE_OPENWEATHER_API_KEY=...
+#   VITE_SUPABASE_URL=https://...supabase.co
+#   VITE_SUPABASE_ANON_KEY=...

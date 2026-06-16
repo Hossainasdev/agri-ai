@@ -340,8 +340,6 @@ export function getOpenRouterEnvKey(): string | null {
   return (
     import.meta.env.VITE_OPENROUTER_API_KEY ||
     import.meta.env.VITE_GEMMA_API_KEY ||
-    "sk-or-v1-REPLACE_WITH_YOUR_OPENROUTER_KEY" ||
-    "sk-or-v1-REPLACE_WITH_YOUR_GEMMA_KEY" ||
     null
   );
 }
