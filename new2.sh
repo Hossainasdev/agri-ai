@@ -1,0 +1,2 @@
+    pnpm cap:sync
+    

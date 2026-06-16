@@ -1,0 +1,95 @@
+{
+  "project": "cropwis",
+  "type": "cloudflare-pages",
+  "deployment": {
+    "buildCommand": "pnpm install --prefer-offline && pnpm bindgen && pnpm run build",
+    "outputDirectory": "src/frontend/dist",
+    "productionBranch": "main",
+    "rootDirectory": "."
+  },
+  "environments": {
+    "production": {
+      "name": "cropwis",
+      "url": "https://cropwis.pages.dev"
+    },
+    "staging": {
+      "name": "cropwis-staging",
+      "url": "https://cropwis-staging.pages.dev"
+    },
+    "development": {
+      "name": "cropwis-dev",
+      "url": "https://cropwis-dev.pages.dev"
+    }
+  },
+  "requiredEnvironmentVariables": [
+    {
+      "name": "VITE_GROQ_API_KEY",
+      "description": "Groq API key for LLM services",
+      "type": "secret"
+    },
+    {
+      "name": "VITE_GEMINI_API_KEY",
+      "description": "Google Gemini API key for AI services",
+      "type": "secret"
+    },
+    {
+      "name": "VITE_OPENWEATHER_API_KEY",
+      "description": "OpenWeather API key for weather data",
+      "type": "secret"
+    },
+    {
+      "name": "VITE_SUPABASE_URL",
+      "description": "Supabase project URL",
+      "type": "secret"
+    },
+    {
+      "name": "VITE_SUPABASE_ANON_KEY",
+      "description": "Supabase anonymous key",
+      "type": "secret"
+    },
+    {
+      "name": "VITE_GOOGLE_API_KEY",
+      "description": "Google API key for various services",
+      "type": "secret"
+    },
+    {
+      "name": "VITE_OPENROUTER_API_KEY",
+      "description": "OpenRouter API key for AI model access",
+      "type": "secret",
+      "optional": true
+    },
+    {
+      "name": "VITE_GEMMA_API_KEY",
+      "description": "Gemma API key (OpenAI-compatible) for conversational AI",
+      "type": "secret",
+      "optional": true
+    }
+  ],
+  "deploymentChecklist": [
+    "Dependencies installed",
+    "Backend bindings generated",
+    "TypeScript type checking passed",
+    "Linting passed",
+    "Build succeeds locally",
+    "dist/ directory created",
+    "Environment variables configured",
+    "Custom domain setup (optional)",
+    "_redirects file exists",
+    "Deployment verified"
+  ],
+  "features": {
+    "spa": true,
+    "ssr": false,
+    "staticGeneration": false,
+    "edgeFunctions": false,
+    "serverlessFunctions": false,
+    "streamingSupport": true,
+    "conversationalAI": true
+  },
+  "limits": {
+    "maxUploadSizeGB": 25,
+    "maxBuildTimeSeconds": 1200,
+    "maxConcurrentDeployments": 100,
+    "buildCacheRetentionDays": 30
+  }
+}

@@ -1,0 +1,63 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+src/frontend/dist/
+src/backend/dist/
+*.wasm
+*.did
+*.most
+
+# Environment files
+.env
+.env.local
+.env.*.local
+env.json
+.env.production
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Cloudflare
+.wrangler/
+.dev.vars
+mf/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing
+coverage/
+.nyc_output/
+
+# Misc
+.cache/
+.temp/
+tmp/
+
+# Bundle files (generated)
+bundle*.js
+bundle*.mjs
+bundle*.cjs
+bundle*.map
+vision_bundle.*
+
+# TypeScript declaration files (generated)
+*.d.ts
+!src/**/*.d.ts
+
+# Lock files (already in gitignore but ensure)
+pnpm-lock.yaml
