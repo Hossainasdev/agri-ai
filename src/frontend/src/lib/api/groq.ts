@@ -330,16 +330,26 @@ export interface GroqResponse {
   isStreaming?: boolean;
 }
 
+// ── Safe environment variable accessor ──────────────────────────────────────
+
+/** Safely access import.meta.env variables with proper typing */
+// @ts-ignore - Vite environment variables are injected at build time
+const getEnv = (key: string): string | undefined => {
+  // @ts-ignore
+  const env = (import.meta as any).env || {};
+  return env[key];
+};
+
 // ── API key resolution ────────────────────────────────────────────────────────
 
 export function getGroqEnvKey(): string | null {
-  return import.meta.env.VITE_GROQ_API_KEY || null;
+  return getEnv("VITE_GROQ_API_KEY") || null;
 }
 
 export function getOpenRouterEnvKey(): string | null {
   return (
-    import.meta.env.VITE_OPENROUTER_API_KEY ||
-    import.meta.env.VITE_GEMMA_API_KEY ||
+    getEnv("VITE_OPENROUTER_API_KEY") ||
+    getEnv("VITE_GEMMA_API_KEY") ||
     null
   );
 }
@@ -348,12 +358,12 @@ export function getOpenRouterEnvKey(): string | null {
 export function getGroqKey(): string | null {
   try {
     return (
-      import.meta.env.VITE_GROQ_API_KEY ||
+      getEnv("VITE_GROQ_API_KEY") ||
       localStorage.getItem(STORAGE_KEY_GROQ) ||
       null
     );
   } catch {
-    return import.meta.env.VITE_GROQ_API_KEY || null;
+    return getEnv("VITE_GROQ_API_KEY") || null;
   }
 }
 

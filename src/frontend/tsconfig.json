@@ -19,6 +19,7 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "types": ["vite/client", "node"],
+    "typeRoots": ["./node_modules/@types", "./src"],
     "paths": {
       "declarations/*": ["../declarations/*"],
       "@/*": ["./src/*"]
