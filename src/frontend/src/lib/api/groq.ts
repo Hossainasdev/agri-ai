@@ -12,6 +12,7 @@ import { withLoicProtection } from "@/lib/lowcProtection";
 
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
+const PERPLEXITY_API_URL = "https://api.perplexity.ai/chat/completions";
 const TIMEOUT_MS = 25_000;
 
 // Legacy localStorage key — still checked for backward compatibility
@@ -59,13 +60,17 @@ export type AIModel =
   | "nousresearch/nous-hermes-2-mixtral-8x7b-dpo"
   | "huggingfaceh4/zephyr-7b-beta"
   | "cognitivecomputations/dolphin-mixtral-8x7b"
-  | "faq-mode";
+  | "faq-mode"
+  // ─── Local browser-based models (Transformers.js, no API key) ───
+  | "local/qwen2.5-0.5b"
+  | "local/tinyllama-1.1b"
+  | "local/gemma-2-2b";
 
 export interface ModelOption {
   id: AIModel;
   label: string;
-  provider: "gemini" | "groq" | "openrouter" | "faq";
-  requiresEnvKey: "VITE_GOOGLE_API_KEY" | "VITE_GROQ_API_KEY" | "VITE_OPENROUTER_API_KEY" | null;
+  provider: "gemini" | "groq" | "openrouter" | "perplexity" | "faq" | "local";
+  requiresEnvKey: "VITE_GOOGLE_API_KEY" | "VITE_GROQ_API_KEY" | "VITE_OPENROUTER_API_KEY" | "VITE_PERPLEXITY_API_KEY" | null;
 }
 
 export const MODEL_OPTIONS: ModelOption[] = [
@@ -179,15 +184,21 @@ export const MODEL_OPTIONS: ModelOption[] = [
   },
   {
     id: "perplexity/sonar-online",
-    label: "OpenRouter Perplexity Sonar",
-    provider: "openrouter",
-    requiresEnvKey: "VITE_OPENROUTER_API_KEY",
+    label: "Perplexity Sonar Online",
+    provider: "perplexity",
+    requiresEnvKey: "VITE_PERPLEXITY_API_KEY",
   },
   {
     id: "perplexity/sonar-small-online",
-    label: "OpenRouter Perplexity Sonar Small",
-    provider: "openrouter",
-    requiresEnvKey: "VITE_OPENROUTER_API_KEY",
+    label: "Perplexity Sonar Small",
+    provider: "perplexity",
+    requiresEnvKey: "VITE_PERPLEXITY_API_KEY",
+  },
+  {
+    id: "perplexity/pplx-7b-online",
+    label: "Perplexity PPLX 7B",
+    provider: "perplexity",
+    requiresEnvKey: "VITE_PERPLEXITY_API_KEY",
   },
   {
     id: "openai/gpt-4o-mini",
@@ -315,6 +326,25 @@ export const MODEL_OPTIONS: ModelOption[] = [
     provider: "openrouter",
     requiresEnvKey: "VITE_OPENROUTER_API_KEY",
   },
+  // ─── Local browser-based models (Transformers.js, no API key needed) ───
+  {
+    id: "local/qwen2.5-0.5b",
+    label: "Qwen 2.5 0.5B (Fast, Local)",
+    provider: "local",
+    requiresEnvKey: null,
+  },
+  {
+    id: "local/tinyllama-1.1b",
+    label: "TinyLlama 1.1B (Balanced, Local)",
+    provider: "local",
+    requiresEnvKey: null,
+  },
+  {
+    id: "local/gemma-2-2b",
+    label: "Gemma 2 2B (Best, Local)",
+    provider: "local",
+    requiresEnvKey: null,
+  },
 ];
 
 export interface GroqMessage {
@@ -354,6 +384,10 @@ export function getOpenRouterEnvKey(): string | null {
   );
 }
 
+export function getPerplexityEnvKey(): string | null {
+  return getEnv("VITE_PERPLEXITY_API_KEY") || null;
+}
+
 /** Legacy: check localStorage for key saved in older app versions */
 export function getGroqKey(): string | null {
   try {
@@ -380,10 +414,13 @@ export function getAvailableModels(): ModelOption[] {
   const hasGoogle = isGoogleApiConfigured();
   const hasGroq = !!getGroqEnvKey();
   const hasOpenRouter = !!getOpenRouterEnvKey();
+  const hasPerplexity = !!getPerplexityEnvKey();
   return MODEL_OPTIONS.filter((m) => {
+    if (m.requiresEnvKey === null) return true; // local models, always available
     if (m.requiresEnvKey === "VITE_GOOGLE_API_KEY") return hasGoogle;
     if (m.requiresEnvKey === "VITE_GROQ_API_KEY") return hasGroq;
     if (m.requiresEnvKey === "VITE_OPENROUTER_API_KEY") return hasOpenRouter;
+    if (m.requiresEnvKey === "VITE_PERPLEXITY_API_KEY") return hasPerplexity;
     return false;
   });
 }
@@ -549,6 +586,51 @@ async function callOpenRouter(
   }
 }
 
+async function callPerplexity(
+  messages: GroqMessage[],
+  apiKey: string,
+  model: string,
+): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const res = await withLoicProtection("perplexity", () =>
+      fetch(PERPLEXITY_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature: 0.4,
+          max_tokens: 512,
+        }),
+        signal: controller.signal,
+      }),
+    );
+    if (!res) throw new Error("Perplexity request blocked by rate limiter.");
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      const msg =
+        (err as { error?: { message?: string } }).error?.message ??
+        `Perplexity error ${res.status}`;
+      throw new Error(msg);
+    }
+    const json = await res.json();
+    return (
+      (
+        json as {
+          choices?: Array<{ message?: { content?: string } }>;
+        }
+      )?.choices?.[0]?.message?.content ?? ""
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 // ── Main send function ────────────────────────────────────────────────────────
 
 export async function sendGroqMessage(
@@ -564,6 +646,7 @@ export async function sendGroqMessage(
 
   const groqKey = getGroqEnvKey();
   const openRouterKey = getOpenRouterEnvKey();
+  const perplexityKey = getPerplexityEnvKey();
   const googleKey = getGoogleApiKey();
 
   const model = selectedModel ?? getDefaultModel();
@@ -643,6 +726,16 @@ export async function sendGroqMessage(
     try {
       const message = await callOpenRouter(withSystem, openRouterKey, model, onChunk);
       return { message, model, isStreaming: !!onChunk };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return { message: "", model, error: msg, isStreaming: false };
+    }
+  }
+
+  if (option?.provider === "perplexity" && perplexityKey) {
+    try {
+      const message = await callPerplexity(withSystem, perplexityKey, model);
+      return { message, model, isStreaming: false };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       return { message: "", model, error: msg, isStreaming: false };

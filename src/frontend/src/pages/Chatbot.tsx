@@ -15,6 +15,11 @@ import { ALL_MODELS, type ModelCategory } from "@/lib/api/models";
 import { isGoogleApiConfigured } from "@/lib/api/google-services";
 import { useLowcProtection } from "@/lib/hooks/useLowcProtection";
 import { useVoiceSearch } from "@/lib/hooks/useVoiceSearch";
+import {
+  useLocalAI,
+  type LocalModelId,
+} from "@/lib/hooks/useLocalAI";
+import { LOCAL_MODELS } from "@/lib/api/local-ai";
 import { generateNonce, getNowTimestamp } from "@/lib/lowcProtection";
 import { useAppStore } from "@/lib/store";
 import { isSupabaseConfigured, supabaseSaveChatMessage } from "@/lib/supabase";
@@ -202,6 +207,7 @@ function FullModelSelector({
                 "groq",
                 "perplexity",
                 "openrouter",
+                "local",
                 "faq",
               ].map((provider) => {
                 const models = ALL_MODELS.filter((m) => {
@@ -217,6 +223,7 @@ function FullModelSelector({
                   groq: "⚡ Groq (Fast)",
                   perplexity: "🔍 Perplexity (Live Search)",
                   openrouter: "🔀 OpenRouter",
+                  local: "💻 Local AI (No API Key)",
                   faq: "📚 Offline FAQ",
                 };
                 return (
@@ -617,6 +624,7 @@ export default function ChatbotPage() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const voice = useVoiceSearch();
+  const localAI = useLocalAI();
   const { data: backendHistory = [] } = useChatHistory();
   const clearHistory = useClearHistory();
   const sendBackend = useSendBackendMessage();
@@ -770,6 +778,61 @@ export default function ChatbotPage() {
             prev.map((m) =>
               m.id === botEntryId
                 ? { ...m, isStreaming: false }
+                : m,
+            ),
+          );
+        } else if (effectiveModel.startsWith("local/")) {
+          const botEntryId = `bot-${Date.now()}`;
+          const botEntry: ChatEntry = {
+            id: botEntryId,
+            role: "bot",
+            content: "",
+            timestamp: new Date(),
+            model: effectiveModel,
+            isStreaming: true,
+          };
+          setMessages((prev) => [...prev, botEntry]);
+
+          const historySliceLocal = messages.slice(-8).map((m) => ({
+            role: m.role,
+            content: m.content,
+          }));
+
+          const onChunk = (chunk: string) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === botEntryId
+                  ? { ...m, content: m.content + chunk }
+                  : m,
+              ),
+            );
+            setTimeout(
+              () => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }),
+              50,
+            );
+          };
+
+          try {
+            responseText = await localAI.sendMessage(
+              effectiveModel as LocalModelId,
+              msg,
+              historySliceLocal,
+              onChunk,
+            );
+            model = effectiveModel;
+          } catch (localErr) {
+            const localMsg = localErr instanceof Error ? localErr.message : "Local AI error";
+            addToast({ type: "error", title: "Local AI Error", message: localMsg });
+            const faqRes = await sendGroqMessage(groqHistory, undefined, "faq-mode");
+            responseText = faqRes.message;
+            model = "faq-mode";
+            isFaqModeReply = true;
+          }
+
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botEntryId
+                ? { ...m, isStreaming: false, content: responseText || "माफ करें, अभी जवाब नहीं मिला। फिर कोशिश करें।" }
                 : m,
             ),
           );
@@ -940,6 +1003,17 @@ export default function ChatbotPage() {
                 <span className="text-xs text-secondary">
                   📚 Basic FAQ mode
                 </span>
+              ) : selectedModel.startsWith("local/") && localAI.isReady ? (
+                <div className="flex items-center gap-1.5">
+                  <FullModelSelector
+                    value={selectedModel}
+                    onChange={setSelectedModel}
+                  />
+                  <span className="text-[9px] text-primary bg-primary/10 px-1.5 py-0.5 rounded-full flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block" />
+                    Ready
+                  </span>
+                </div>
               ) : (
                 <FullModelSelector
                   value={selectedModel}
@@ -999,6 +1073,37 @@ export default function ChatbotPage() {
 
       {/* ── FAQ mode banner ─────────────────────────────────────────────────── */}
       {faqMode && messages.length === 0 && <FaqBanner />}
+
+      {/* ── Local AI download progress ─────────────────────────────────────── */}
+      <AnimatePresence>
+        {localAI.isDownloading && selectedModel.startsWith("local/") && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mx-4 mt-2 mb-1 px-4 py-3 rounded-xl bg-primary/10 border border-primary/20"
+            data-ocid="chatbot.local_ai_download"
+          >
+            <div className="flex items-center gap-2 mb-1.5">
+              <Loader2 size={14} className="animate-spin text-primary" />
+              <span className="text-xs font-medium text-primary">
+                Downloading Local AI Model...
+              </span>
+            </div>
+            <div className="w-full bg-primary/20 rounded-full h-2 overflow-hidden">
+              <motion.div
+                className="h-full bg-primary rounded-full"
+                initial={{ width: 0 }}
+                animate={{ width: `${localAI.state.progress}%` }}
+                transition={{ duration: 0.3 }}
+              />
+            </div>
+            <p className="text-[10px] text-muted-foreground mt-1">
+              {localAI.state.progressLabel || "Please wait..."}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ── Quick actions bar (when history exists) ─────────────────────────── */}
       {messages.length > 0 && (

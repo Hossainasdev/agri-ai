@@ -13,7 +13,7 @@ import {
   signInWithSocialProvider,
   signInWithPhone,
   confirmPhoneCode,
-  signInAnonymouslyAuth,
+  signInAnonymouslyAuth as firebaseSignInAnonymously,
   signOutUser,
   resetPassword,
   onAuthStateChange,
@@ -261,7 +261,7 @@ export function useFirebaseAuth(): UseFirebaseAuthReturn {
     setStatus('loading');
     setError(null);
     
-    const result = await signInAnonymouslyAuth();
+    const result = await firebaseSignInAnonymously();
     
     if (result.success) {
       setStatus('authenticated');
